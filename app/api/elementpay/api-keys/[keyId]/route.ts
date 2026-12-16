@@ -3,6 +3,14 @@ import { aggregatorFetch, parseAggregatorJson } from '@/lib/elementpay-server'
 
 export const dynamic = 'force-dynamic'
 
+// Key IDs are numeric or simple tokens. Anything else (e.g. "../" or an encoded
+// "%2F") would let the request reach a different aggregator path.
+const KEY_ID_RE = /^[A-Za-z0-9_-]{1,128}$/
+
+function invalidKeyId() {
+  return NextResponse.json({ error: 'Invalid API key id' }, { status: 400 })
+}
+
 export async function DELETE(
   req: NextRequest,
   { params }: { params: { keyId: string } }
@@ -14,8 +22,9 @@ export async function DELETE(
     }
 
     const { keyId } = params
+    if (!KEY_ID_RE.test(keyId)) return invalidKeyId()
 
-    const response = await aggregatorFetch(`/api-keys/${keyId}`, {
+    const response = await aggregatorFetch(`/api-keys/${encodeURIComponent(keyId)}`, {
       method: 'DELETE',
       request: req,
       headers: { Authorization: authHeader },
@@ -51,9 +60,10 @@ export async function PATCH(
     }
 
     const { keyId } = params
+    if (!KEY_ID_RE.test(keyId)) return invalidKeyId()
     const body = await req.json()
 
-    const response = await aggregatorFetch(`/api-keys/${keyId}/webhook`, {
+    const response = await aggregatorFetch(`/api-keys/${encodeURIComponent(keyId)}/webhook`, {
       method: 'PATCH',
       request: req,
       headers: { Authorization: authHeader },
